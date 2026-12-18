@@ -453,5 +453,10 @@
     "count": 154,
     "timestamp": "2026-12-16T00:00:00Z",
     "uniques": 79
+  },
+  {
+    "count": 119,
+    "timestamp": "2026-12-17T00:00:00Z",
+    "uniques": 68
   }
 ]
