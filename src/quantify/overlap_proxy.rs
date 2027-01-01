@@ -3,6 +3,7 @@ use jagua_rs::geometry::geo_traits::DistanceTo;
 use std::f32::consts::PI;
 
 /// Calculates a proxy for the overlap area between two simple polygons (using poles).
+/// Scalar reference implementation of [`overlap_area_proxy_bounded`](crate::quantify::pole_kernel::overlap_area_proxy_bounded).
 /// Algorithm 3 from https://doi.org/10.48550/arXiv.2509.13329
 #[inline(always)]
 pub fn overlap_area_proxy(sp1: &SPSurrogate, sp2: &SPSurrogate, epsilon: f32) -> f32 {

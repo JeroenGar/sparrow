@@ -17,6 +17,10 @@ path = "src/main.rs"
 name = "bench"
 path = "src/bench.rs"
 
+[[bin]]
+name = "detbench"
+path = "src/detbench.rs"
+
 [dependencies]
 sparrow = { path = ".." }
 jagua-rs.workspace = true

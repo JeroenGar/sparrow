@@ -1,5 +1,6 @@
 use crate::consts::{GLS_WEIGHT_DECAY, GLS_WEIGHT_MAX, GLS_WEIGHT_MAX_INC_RATIO, GLS_WEIGHT_MIN_INC_RATIO};
 use crate::quantify::pair_matrix::PairMatrix;
+use crate::quantify::pole_kernel::PolesSoA;
 use crate::quantify::{quantify_collision_poly_container, quantify_collision_poly_poly};
 use crate::util::assertions::tracker_matches_layout;
 use jagua_rs::collision_detection::hazards::collector::{BasicHazardCollector, HazardCollector};
@@ -63,13 +64,15 @@ impl CollisionTracker {
         collector.remove_by_entity(&BasicHazardEntity::from((pk, pi)));
 
         // For each colliding hazard, quantify the collision and store it in the tracker
+        let mut poles_other = PolesSoA::new();
         for (_, haz) in collector.iter() {
             match haz {
                 BasicHazardEntity::PlacedItem { pk: other_pk, .. } => {
                     let shape_other = l.placed_items()[*other_pk].shape();
                     let idx_other = self.pk_idx_map[*other_pk];
 
-                    let loss = quantify_collision_poly_poly(shape, shape_other);
+                    poles_other.load(&shape_other.surrogate().poles);
+                    let loss = quantify_collision_poly_poly(shape, shape_other, &poles_other);
                     assert!(loss > 0.0, "loss for a collision should be > 0.0");
                     self.pair_collisions[(idx, idx_other)].loss = loss;
                 }
@@ -134,6 +137,16 @@ impl CollisionTracker {
             e.weight = (e.weight * multiplier).clamp(1.0, GLS_WEIGHT_MAX);
             debug_assert!(e.weight.is_finite());
         }
+    }
+
+    /// The index of an item in the tracker, stable for as long as the item is not removed from the layout (moving it preserves the index).
+    pub fn idx(&self, pk: PItemKey) -> usize {
+        self.pk_idx_map[pk]
+    }
+
+    /// Same as [`Self::get_pair_weight`], but using the indices of the items.
+    pub fn get_pair_weight_by_idx(&self, idx1: usize, idx2: usize) -> f32 {
+        self.pair_collisions[(idx1, idx2)].weight
     }
 
     pub fn get_pair_weight(&self, pk1: PItemKey, pk2: PItemKey) -> f32 {
