@@ -60,9 +60,6 @@ harness = false
 [features]
 live_svg = []
 only_final_svg = []
-# No longer has any effect: the vectorized kernels are now always active and compile on stable Rust.
-# Kept so existing build commands remain valid.
-simd = []
 
 [profile.dev]
 overflow-checks = true

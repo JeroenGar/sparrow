@@ -155,8 +155,6 @@ To make full use of wider instruction sets (e.g. AVX2), set the `target-cpu=nati
       -i data/input/swim.json
 ```
 
-The `simd` feature (and the nightly toolchain it required) is no longer needed, it is still accepted but has no effect.
-
 To measure how fast the search runs on your machine, use the deterministic [replay benchmark](benches/README.md):
 ```bash
   cargo bench --bench ci_bench

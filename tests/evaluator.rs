@@ -16,7 +16,7 @@ mod evaluator_tests {
     use sparrow::eval::sep_evaluator::SeparationEvaluator;
     use sparrow::optimizer::lbf::LBFBuilder;
     use sparrow::quantify::tracker::CollisionTracker;
-    use sparrow::quantify::{quantify_collision_poly_container, quantify_collision_poly_poly_reference};
+    use sparrow::quantify::{quantify_collision_poly_container, quantify_collision_poly_poly};
     use sparrow::sample::uniform_sampler::UniformBBoxSampler;
     use sparrow::util::io;
     use std::path::Path;
@@ -46,7 +46,7 @@ mod evaluator_tests {
         let loss = collector.iter().map(|(_, entity)| match entity {
             BasicHazardEntity::PlacedItem { pk: other_pk, .. } => {
                 let other_shape = layout.placed_items()[*other_pk].shape();
-                quantify_collision_poly_poly_reference(other_shape, &shape) * ct.get_pair_weight(pk, *other_pk)
+                quantify_collision_poly_poly(other_shape, &shape) * ct.get_pair_weight(pk, *other_pk)
             }
             BasicHazardEntity::Exterior => {
                 quantify_collision_poly_container(&shape, layout.container().outer_cd().bbox()) * ct.get_container_weight(pk)

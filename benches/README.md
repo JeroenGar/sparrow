@@ -12,7 +12,7 @@ A difference in the math can therefore only affect the move in which it occurs, 
 RUSTFLAGS='-C target-cpu=native' cargo bench --bench ci_bench
 ```
 
-Add `+nightly` and `--features simd` to measure the SIMD version, and `-- swim` to run a single instance.
+Add `-- swim` to run a single instance.
 A full run takes about a minute and uses one thread.
 
 For each instance there is an `early` benchmark (loose layouts from the start of a run) and a `late` one (tight layouts from the end).

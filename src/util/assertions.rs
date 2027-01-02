@@ -1,5 +1,5 @@
 use crate::quantify::tracker::CollisionTracker;
-use crate::quantify::{quantify_collision_poly_container, quantify_collision_poly_poly_reference as quantify_collision_poly_poly};
+use crate::quantify::{quantify_collision_poly_container, quantify_collision_poly_poly};
 use float_cmp::{approx_eq, assert_approx_eq};
 use itertools::Itertools;
 use jagua_rs::collision_detection::hazards::collector::{BasicHazardCollector, HazardCollector};
