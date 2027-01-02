@@ -104,7 +104,7 @@ mod evaluator_tests {
                 };
 
                 // With an upper bound, the sample should either be rejected or evaluate exactly the same
-                for factor in [0.01, 0.25, 0.5, 0.9, 0.99, 1.01, 1.1, 2.0, 100.0] {
+                for factor in [0.01, 0.25, 0.5, 0.9, 0.99, 1.0, 1.01, 1.1, 2.0, 100.0] {
                     let bound = loss * factor;
                     match evaluator.evaluate_sample(dt, Some(SampleEval::Collision { loss: bound })) {
                         SampleEval::Invalid => {

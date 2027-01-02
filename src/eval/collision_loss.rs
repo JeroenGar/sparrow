@@ -38,10 +38,11 @@ impl<'a> CollisionLossEvaluator<'a> {
 
     pub(super) fn add(&mut self, hazard: BasicHazardEntity, shape: &SPolygon) -> bool {
         // An unbounded evaluation stays unbounded even if accumulated loss overflows.
+        // The slack prevents rounding errors from triggering an early exit, only the final comparison decides in close calls.
         let remaining = if self.loss_bound == f32::INFINITY {
             f32::INFINITY
         } else {
-            self.loss_bound - self.loss
+            self.loss_bound * (1.0 + 1e-5) - self.loss
         };
         let Some(extra_loss) = self.calc_weighted_loss_bounded(hazard, shape, remaining) else {
             return true;

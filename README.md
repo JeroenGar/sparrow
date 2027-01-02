@@ -145,8 +145,7 @@ The final solution is saved both in SVG and JSON format in `output/final_{name}.
 ## Targeting maximum performance
 
 This crate is highly optimized and is floating-point heavy.
-The hot loops are written to be vectorized by the compiler on stable Rust, and always operate on 8 lanes,
-so results for a given seed do not depend on the instruction set of the machine.
+The hot loops are written to be vectorized by the compiler on stable Rust.
 To make full use of wider instruction sets (e.g. AVX2), set the `target-cpu=native` compiler flag:
 
 ```bash
