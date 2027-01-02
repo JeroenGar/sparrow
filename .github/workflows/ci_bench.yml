@@ -1,0 +1,42 @@
+name: Perf Tracker
+
+on:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - '**.rs'
+      - '**.toml'
+      - '**.yml'
+      - 'benches/**'
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: Compare to main
+    runs-on: ubuntu-latest
+    steps:
+      # The PR merged into main, and its first parent: main without the PR.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - run: git worktree add ../base HEAD^1
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-targets: false
+
+      - name: Run benchmarks
+        shell: bash # Fail if the comparison does, despite the pipe
+        env:
+          RUSTFLAGS: '-C target-cpu=native -Awarnings'
+        run: |
+          if [ ! -e ../base/benches/ci_bench.rs ]; then
+            echo "::notice::main does not have the benchmark yet, there is nothing to compare to"
+            exit
+          fi
+          cp benches/recordings/* ../base/benches/recordings/ # Same work for both
+          python3 benches/compare.py ../base . | tee -a "$GITHUB_STEP_SUMMARY"

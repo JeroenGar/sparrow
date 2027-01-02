@@ -156,6 +156,11 @@ and enable the `simd` feature:
       -i data/input/swim.json
 ```
 
+To measure how fast the search runs on your machine, use the deterministic [replay benchmark](benches/README.md):
+```bash
+  cargo bench --bench ci_bench --features=simd
+```
+
 ## Testing
 A suite of `debug_assert!()` checks are included throughout the codebase to verify the correctness of the heuristic.
 These assertions are omitted in release builds to maximize performance, but are active in test builds.
@@ -185,6 +190,8 @@ The accompanying [README](data/experiments/README.md) details how to perform an 
 
 This repo is meant to remain a faithful representation of the algorithm described in the paper.
 However, I am open to pull requests containing bug fixes and speed/performance improvements as long as they do not alter the algorithm too significantly.
+For performance improvements, please include a [comparison to `main`](benches/README.md#comparing-versions) on the replay benchmark.
+If the change also affects which moves are made, compare the final densities of full runs as well.
 
 Feel free to fork the repository if you want to experiment with different heuristics or want to expand the functionality.
 
