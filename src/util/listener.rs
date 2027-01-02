@@ -1,3 +1,4 @@
+use jagua_rs::geometry::DTransformation;
 use jagua_rs::probs::spp::entities::SPSolution;
 
 /// Trait for listeners that can receive solutions during the optimization process
@@ -5,6 +6,13 @@ pub trait SolutionListener {
     fn report(&mut self, report: ReportType, solution: &SPSolution);
 
     fn report_phase(&mut self, _phase: OptimizationPhase) {}
+
+    /// Reports the layout from which a call to [`crate::optimizer::separator::Separator::separate`] starts.
+    fn report_separation_start(&mut self, _start: &SPSolution) {}
+
+    /// Reports the moves applied in one separation iteration, in order.
+    /// Items are identified by their position in the `placed_items` of the starting layout.
+    fn report_moves(&mut self, _moves: &[(usize, DTransformation)]) {}
 
     fn report_separation_progress(&mut self, _progress: SeparationProgress) {}
 
