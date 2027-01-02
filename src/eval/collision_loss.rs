@@ -1,14 +1,11 @@
 use crate::quantify::quantify_collision_poly_container;
-#[cfg(not(feature = "simd"))]
-use crate::quantify::quantify_collision_poly_poly;
-#[cfg(feature = "simd")]
-use crate::quantify::simd::circles_soa::CirclesSoA;
-#[cfg(feature = "simd")]
-use crate::quantify::simd::quantify_collision_poly_poly_simd_bounded;
+use crate::quantify::overlap_proxy_soa::PolesSoA;
+use crate::quantify::quantify_collision_poly_poly_bounded;
 use crate::quantify::tracker::CollisionTracker;
 use jagua_rs::collision_detection::hazards::BasicHazardEntity;
 use jagua_rs::entities::{Layout, PItemKey};
 use jagua_rs::geometry::primitives::SPolygon;
+use jagua_rs::geometry::Transformation;
 
 /// Computes Sparrow's collision loss as `jagua-rs` discovers hazards.
 pub(super) struct CollisionLossEvaluator<'a> {
@@ -17,8 +14,8 @@ pub(super) struct CollisionLossEvaluator<'a> {
     current_pk: PItemKey,
     loss: f32,
     loss_bound: f32,
-    #[cfg(feature = "simd")]
-    poles_soa: CirclesSoA,
+    /// Poles of the shape being evaluated
+    pub(super) poles: PolesSoA,
 }
 
 impl<'a> CollisionLossEvaluator<'a> {
@@ -29,24 +26,23 @@ impl<'a> CollisionLossEvaluator<'a> {
             current_pk,
             loss: 0.0,
             loss_bound: f32::INFINITY,
-            #[cfg(feature = "simd")]
-            poles_soa: CirclesSoA::new(),
+            poles: PolesSoA::default(),
         }
     }
 
-    pub(super) fn reload(&mut self, loss_bound: f32, _shape: &SPolygon) {
+    pub(super) fn reload(&mut self, loss_bound: f32, base_poles: &PolesSoA, t: &Transformation) {
         self.loss = 0.0;
         self.loss_bound = loss_bound;
-        #[cfg(feature = "simd")]
-        self.poles_soa.load(&_shape.surrogate().poles);
+        self.poles.transform_from(base_poles, t);
     }
 
     pub(super) fn add(&mut self, hazard: BasicHazardEntity, shape: &SPolygon) -> bool {
         // An unbounded evaluation stays unbounded even if accumulated loss overflows.
+        // The slack prevents rounding errors from triggering an early exit, only the final comparison decides in close calls.
         let remaining = if self.loss_bound == f32::INFINITY {
             f32::INFINITY
         } else {
-            self.loss_bound - self.loss
+            self.loss_bound * (1.0 + 1e-5) - self.loss
         };
         let Some(extra_loss) = self.calc_weighted_loss_bounded(hazard, shape, remaining) else {
             return true;
@@ -70,22 +66,8 @@ impl<'a> CollisionLossEvaluator<'a> {
                 let other_shape = self.layout.placed_items()[other_pk].shape();
                 let weight = self.ct.get_pair_weight(self.current_pk, other_pk);
 
-                #[cfg(feature = "simd")]
-                {
-                    quantify_collision_poly_poly_simd_bounded(
-                        other_shape,
-                        shape,
-                        &self.poles_soa,
-                        max_loss / weight,
-                    )
+                quantify_collision_poly_poly_bounded(other_shape, shape, &self.poles, max_loss / weight)
                     .map(|loss| loss * weight)
-                }
-
-                #[cfg(not(feature = "simd"))]
-                {
-                    let loss = quantify_collision_poly_poly(other_shape, shape) * weight;
-                    (loss <= max_loss).then_some(loss)
-                }
             }
             BasicHazardEntity::Exterior => Some(
                 quantify_collision_poly_container(shape, self.layout.container().outer_cd().bbox())

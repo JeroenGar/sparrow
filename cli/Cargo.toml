@@ -37,5 +37,4 @@ ratatui = { version = "0.30", optional = true }
 [features]
 live_svg = ["sparrow/live_svg"]
 only_final_svg = ["sparrow/only_final_svg"]
-simd = ["sparrow/simd"]
 tui = ["dep:crossterm", "dep:ratatui", "dep:numfmt"]

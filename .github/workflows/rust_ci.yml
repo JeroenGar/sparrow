@@ -19,20 +19,13 @@ env:
 
 jobs:
   tests:
-    name: Run tests (no SIMD)
+    name: Run tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --workspace --all-targets
 
-  tests-simd:
-    name: Run tests (SIMD)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@nightly
-      - run: cargo test --workspace --all-targets --features=simd
   wasm:
     name: Compile to WASM target
     runs-on: ubuntu-latest

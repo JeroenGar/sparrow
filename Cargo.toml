@@ -60,7 +60,6 @@ harness = false
 [features]
 live_svg = []
 only_final_svg = []
-simd = []
 
 [profile.dev]
 overflow-checks = true

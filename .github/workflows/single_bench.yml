@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: dtolnay/rust-toolchain@nightly
+      - uses: dtolnay/rust-toolchain@stable
       - name: Prepare input JSON
         run: |
           if [ -n "${{ inputs.custom_instance_url }}" ]; then
@@ -62,7 +62,7 @@ jobs:
           RUSTFLAGS: '-C target-cpu=native -Awarnings'
         run: |
           export RUSTFLAGS=$RUSTFLAGS
-          output=$(cargo run --profile release --features=only_final_svg,simd --bin bench -- ${INSTANCE_FILE}.json ${{ inputs.run_time_s }} ${{ inputs.n_runs }} | tee /dev/stderr)
+          output=$(cargo run --profile release --features=only_final_svg --bin bench -- ${INSTANCE_FILE}.json ${{ inputs.run_time_s }} ${{ inputs.n_runs }} | tee /dev/stderr)
           echo "$output" > "output/${INSTANCE_NAME}_bench_stdout.log"
           {
             echo "## Benchmark Output for \`${INSTANCE_NAME}\`"

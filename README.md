@@ -145,20 +145,18 @@ The final solution is saved both in SVG and JSON format in `output/final_{name}.
 ## Targeting maximum performance
 
 This crate is highly optimized and is floating-point heavy.
-To enable the maximum performance, make sure `target-cpu=native` compiler flag is set, 
-switch to the nightly toolchain (required for [SIMD](https://doc.rust-lang.org/std/simd/index.html) support) 
-and enable the `simd` feature:
+The hot loops are written to be vectorized by the compiler on stable Rust.
+To make full use of wider instruction sets (e.g. AVX2), set the `target-cpu=native` compiler flag:
 
 ```bash
   export RUSTFLAGS='-C target-cpu=native'
-  export RUSTUP_TOOLCHAIN=nightly
-  cargo run --release --features=simd,only_final_svg -- \
+  cargo run --release --features=only_final_svg -- \
       -i data/input/swim.json
 ```
 
 To measure how fast the search runs on your machine, use the deterministic [replay benchmark](benches/README.md):
 ```bash
-  cargo bench --bench ci_bench --features=simd
+  cargo bench --bench ci_bench
 ```
 
 ## Testing
