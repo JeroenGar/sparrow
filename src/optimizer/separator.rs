@@ -46,6 +46,7 @@ impl Separator {
                 ct: ct.clone(),
                 rng: Xoshiro256PlusPlus::seed_from_u64(rng.random()),
                 sample_config: config.sample_config,
+                moves: vec![],
             }).collect();
 
         let pool = if cfg!(target_arch = "wasm32") {
@@ -74,6 +75,7 @@ impl Separator {
         let strip_width = self.prob.strip_width();
         let density = self.prob.density() * 100.0;
         let progress = |iteration, min_loss| SeparationProgress { strip_width, density, iteration, min_loss };
+        sol_listener.report_separation_start(&min_loss_sol.0);
         sol_listener.report_separation_progress(progress(0, min_loss));
         log!(self.config.log_level,"[SEP] separating at width: {:.3} and loss: {} ", self.prob.strip_width(), FMT().fmt2(min_loss));
 
@@ -91,7 +93,7 @@ impl Separator {
 
             while n_iter_no_improvement < self.config.iter_no_imprv_limit {
                 let (loss_before, w_loss_before) = (self.ct.get_total_loss(), self.ct.get_total_weighted_loss(),);
-                sep_stats += self.move_items_multi();
+                sep_stats += self.move_items_multi(sol_listener);
                 let (loss, w_loss) = (self.ct.get_total_loss(), self.ct.get_total_weighted_loss(),);
 
                 debug!("[SEP] [s:{n_strikes},i:{n_iter}] ( ) l: {} -> {}, wl: {} -> {}, (min l: {})", FMT().fmt2(loss_before), FMT().fmt2(loss), FMT().fmt2(w_loss_before), FMT().fmt2(w_loss), FMT().fmt2(min_loss));
@@ -156,7 +158,7 @@ impl Separator {
     }
 
     /// Algorithm 10 from https://doi.org/10.48550/arXiv.2509.13329
-    fn move_items_multi(&mut self) -> SepStats {
+    fn move_items_multi(&mut self, sol_listener: &mut impl SolutionListener) -> SepStats {
         let master_sol = self.prob.save();
 
         // Define the parallel execution closure
@@ -178,14 +180,15 @@ impl Separator {
         debug!("[MOD] optimizers w_o's: {:?}",self.workers.iter().map(|opt| opt.ct.get_total_weighted_loss()).collect_vec());
 
         // Check what run yielded the best solution (lowest collision quantification)
-        let (best_sol, best_ct) = self.workers.iter_mut()
+        let (best_sol, best_ct, best_moves) = self.workers.iter_mut()
             .min_by_key(|opt| OrderedFloat(opt.ct.get_total_weighted_loss()))
-            .map(|opt| (opt.prob.save(), &opt.ct))
+            .map(|opt| (opt.prob.save(), &opt.ct, &opt.moves))
             .unwrap();
 
         // Load this 'best' solution into the master, effectively throwing away all other work.
         self.prob.restore(&best_sol);
         self.ct = best_ct.clone();
+        sol_listener.report_moves(best_moves);
 
         sep_report
     }
@@ -268,6 +271,7 @@ impl Separator {
                 ct: self.ct.clone(),
                 rng: Xoshiro256PlusPlus::seed_from_u64(self.rng.random()),
                 sample_config: self.config.sample_config,
+                moves: vec![],
             };
         });
         debug!("[SEP] changed strip width to {:.3}", new_width);

@@ -50,7 +50,12 @@ float-cmp = "0.10"
 getrandom = { version = "0.4", features = ["wasm_js"] }
 
 [dev-dependencies]
+criterion = { version = "0.8", default-features = false }
 test-case = "3.3"
+
+[[bench]]
+name = "ci_bench"
+harness = false
 
 [features]
 live_svg = []

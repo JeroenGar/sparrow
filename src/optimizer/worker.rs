@@ -20,6 +20,8 @@ pub struct SeparatorWorker {
     pub ct: CollisionTracker,
     pub rng: Xoshiro256PlusPlus,
     pub sample_config: SampleConfig,
+    /// Moves applied by the last call to [`Self::move_items`]: index of the item in the tracker and its new placement.
+    pub moves: Vec<(usize, DTransformation)>,
 }
 
 impl SeparatorWorker {
@@ -38,31 +40,38 @@ impl SeparatorWorker {
             .collect_vec()
             .tap_mut(|v| v.shuffle(&mut self.rng));
 
-        let mut total_moves = 0;
+        self.moves.clear();
         let mut total_evals = 0;
 
         // Give each colliding item the opportunity to move to a better (eval) position
         for &pk in candidates.iter() {
             // First check if the item is still colliding
             if self.ct.get_loss(pk) > 0.0 {
-                let item = self.prob.layout().placed_items()[pk].item();
-
-                // Create an 'evaluator' to perform collision detection and collision quantification of the samples during the search
-                let evaluator = SeparationEvaluator::new(self.prob.layout(), item, pk, &self.ct);
-
-                // Perform the search for a better position for the item
-                let (best_sample, n_evals) =
-                    search::search_placement(self.prob.layout(), item, Some(pk), evaluator, self.sample_config, &mut self.rng);
-
-                let (new_dt, _eval) = best_sample.expect("search_placement should always return a sample");
+                let (new_dt, n_evals) = self.search_placement(pk);
 
                 // Move the item to the new position
+                self.moves.push((self.ct.pk_idx_map[pk], new_dt));
                 self.move_item(pk, new_dt);
-                total_moves += 1;
                 total_evals += n_evals;
             }
         }
-        SepStats { total_moves, total_evals }
+        SepStats { total_moves: self.moves.len(), total_evals }
+    }
+
+    /// Searches for a better placement for an item, without moving it.
+    /// Returns the best placement found and the number of evaluations performed.
+    pub fn search_placement(&mut self, pk: PItemKey) -> (DTransformation, usize) {
+        let item = self.prob.layout().placed_items()[pk].item();
+
+        // Create an 'evaluator' to perform collision detection and collision quantification of the samples during the search
+        let evaluator = SeparationEvaluator::new(self.prob.layout(), item, pk, &self.ct);
+
+        // Perform the search for a better position for the item
+        let (best_sample, n_evals) =
+            search::search_placement(self.prob.layout(), item, Some(pk), evaluator, self.sample_config, &mut self.rng);
+
+        let (new_dt, _eval) = best_sample.expect("search_placement should always return a sample");
+        (new_dt, n_evals)
     }
 
     pub fn move_item(&mut self, pk: PItemKey, d_transf: DTransformation) -> PItemKey {

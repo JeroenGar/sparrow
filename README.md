@@ -170,6 +170,12 @@ cargo run --profile debug-release -- \
     -i data/input/swim.json
 ```
 
+## Benchmarking
+A deterministic [replay benchmark](benches/README.md) measures the speed of the search:
+```bash
+  cargo bench --bench ci_bench
+```
+
 ## Experiments
 All solutions from the comparative experiments in the paper can be found at
 [data/experiments](data/experiments).
