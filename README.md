@@ -192,6 +192,14 @@ The accompanying [README](data/experiments/README.md) details how to perform an 
 This repo is meant to remain a faithful representation of the algorithm described in the paper.
 However, I am open to pull requests containing bug fixes and speed/performance improvements as long as they do not alter the algorithm too significantly.
 
+If your change is meant to make `sparrow` faster, please:
+- run the [tests](#testing),
+- compare your version to `main` with the [replay benchmark](benches/README.md#comparing-versions) and include the resulting table in your pull request.
+  CI repeats this comparison for every pull request.
+
+The benchmark measures the speed of the search, not the quality of the solutions.
+If your change also affects which moves are made, compare the final densities of full runs as well, over several seeds and with the same time limit.
+
 Feel free to fork the repository if you want to experiment with different heuristics or want to expand the functionality.
 
 ## License

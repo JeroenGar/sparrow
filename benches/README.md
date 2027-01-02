@@ -19,7 +19,16 @@ For each instance there is an `early` benchmark (loose layouts from the start of
 - The time reported by Criterion is the **time per move**: building the evaluator, the search, applying the move and updating the weights.
 - The line below it shows the evaluations per move and the time per evaluation (the same time, divided by the number of evaluations). The number of evaluations is exact: it only changes if the code does.
 
-Compare versions on the same idle machine. The results in CI come from shared runners and only serve to catch large regressions.
+## Comparing versions
+
+```bash
+RUSTFLAGS='-C target-cpu=native' python3 benches/compare.py <base> <new>
+```
+
+This compares two checkouts, for example a `git worktree` of `main` and your own. It alternates between short runs of the two,
+so that a slow spell of the machine affects both, and prints the median change with a 98% confidence interval.
+CI does the same for every PR, on a single runner, and puts the results in the job summary.
+Both versions should contain the same recordings.
 
 ## What it does not cover
 

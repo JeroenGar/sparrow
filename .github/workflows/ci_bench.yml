@@ -7,24 +7,21 @@ on:
       - '**.rs'
       - '**.toml'
       - '**.yml'
-      - 'benches/recordings/**'
-  push:
-    branches: [ "main" ]
-    paths:
-      - '**.rs'
-      - '**.toml'
-      - '**.yml'
-      - 'benches/recordings/**'
-  workflow_dispatch:
+      - 'benches/**'
+
+permissions:
+  contents: read
 
 jobs:
   benchmark:
-    name: CI Benchmarks
+    name: Compare to main
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # To store the results on the gh-pages branch
     steps:
+      # The PR merged into main, and its first parent: main without the PR.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - run: git worktree add ../base HEAD^1
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -33,44 +30,13 @@ jobs:
           cache-targets: false
 
       - name: Run benchmarks
-        shell: bash # Fail if the benchmark does, despite the pipe
+        shell: bash # Fail if the comparison does, despite the pipe
         env:
           RUSTFLAGS: '-C target-cpu=native -Awarnings'
         run: |
-          cargo bench --bench ci_bench -- --output-format bencher | tee output.txt
-          { echo '```'; cat output.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-
-      # Earlier results are kept on the gh-pages branch. Without it there is nothing to compare to.
-      - name: Check for earlier results
-        id: history
-        run: |
-          if git ls-remote --exit-code --heads origin gh-pages; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::There is no gh-pages branch, results are not compared or stored"
+          if [ ! -e ../base/benches/ci_bench.rs ]; then
+            echo "::notice::main does not have the benchmark yet, there is nothing to compare to"
+            exit
           fi
-
-      - name: Compare benchmark result
-        if: steps.history.outputs.available && (github.event_name != 'push' || github.ref != 'refs/heads/main')
-        uses: benchmark-action/github-action-benchmark@v1
-        with:
-          name: Performance Tracker
-          tool: 'cargo'
-          output-file-path: output.txt
-          benchmark-data-dir-path: 'benchmarks'
-          save-data-file: false
-          summary-always: true
-
-      - name: Store benchmark result
-        if: steps.history.outputs.available && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: benchmark-action/github-action-benchmark@v1
-        with:
-          name: Performance Tracker
-          tool: 'cargo'
-          output-file-path: output.txt
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          auto-push: true
-          alert-threshold: '120%' # Alert if performance regresses by more than 20%
-          comment-on-alert: true
-          benchmark-data-dir-path: 'benchmarks'
-          summary-always: true
+          cp benches/recordings/* ../base/benches/recordings/ # Same work for both
+          python3 benches/compare.py ../base . | tee -a "$GITHUB_STEP_SUMMARY"
